@@ -56,15 +56,31 @@ may be out of date; the code is current.
 - `README.md` is for users: installing, binding a key, and using the
   dashboard. Keep implementation details out of it, such as the icon of
   each agent status or the commands the dashboard runs in each multiplexer.
-- Update AGENTS.md (symlinked to CLAUDE.md) for nontrivial decisions and for
-  anything the code and scripts cannot explain themselves, such as pitfalls,
-  constraints or how to test. Do not restate what the code or its comments
-  already say.
+- AGENTS.md (symlinked to CLAUDE.md) is loaded into every session, so each
+  line costs attention on every future task. Most changes need no edit to
+  it. Edit it only when a rule for working in this repository changes, such
+  as how to build, test or release, or when you add a note that meets the
+  bar in the next section.
 
 # Notes and Rabbit Holes
 
-Knowledge the code does not show. When adding a note, describe the problem
-and the outcome to preserve, not a step-by-step patch.
+Pitfalls that the code cannot show and that cost real debugging time. A
+note belongs here only if an agent working on an unrelated task would
+likely hit the same problem and lose time or do harm without it.
+
+Do not add a note for any of these:
+
+- Why one feature works the way it does, or why something was left out,
+  such as why an agent is or is not detected. Put that in a comment next
+  to the code, or in the commit message.
+- Facts about one agent, one multiplexer command or one bug fix.
+- Anything the code, its comments, the tests or the scripts already say.
+- A summary of the work you just did.
+
+When adding a note, describe the problem and the outcome to preserve, not
+a step-by-step patch.
+
+The notes:
 
 - **Never touch the user's own multiplexers.** You are probably running
   inside one of them, and a kill or rename can reach the user's real
