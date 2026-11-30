@@ -33,9 +33,8 @@ Herdr has no sessions in the sense of tmux, because a herdr session is a
 whole server. The dashboard lists the workspaces of the default herdr server
 as sessions, as multiplexer-new-session does.
 
-An agent is a pane whose foreground program is one of claude, codex,
-opencode, pi, gemini, agy (Antigravity), aider, amp, crush, goose,
-cursor-agent, qwen, droid and copilot, or of the comma-separated names in
+An agent is a pane whose foreground program is one of the names in
+AGENT_ICONS, or one of the comma-separated names in
 MULTIPLEXER_DASHBOARD_AGENTS.
 When the foreground program is an interpreter (node, bun, deno or python),
 the name comes from the first argument that is not an option, such as
@@ -866,6 +865,23 @@ AGENT_ICONS = {
     "qwen": "◈",
     "droid": "◉",
     "copilot": "⊙",
+    "auggie": "✤",
+    "cline": "⌁",
+    # The Continue CLI.
+    "cn": "⟳",
+    "codebuff": "⧉",
+    "devin": "◬",
+    "gptme": "⌬",
+    "grok": "✧",
+    "hermes": "☤",
+    "junie": "◔",
+    "kilo": "◫",
+    "kimi": "☾",
+    "kiro-cli": "◭",
+    "letta": "◍",
+    "muse": "♫",
+    "openhands": "❍",
+    "vibe": "∿",
 }
 DEFAULT_AGENTS = tuple(AGENT_ICONS)
 # The widest agent name the agents list shows in full. A longer name ends

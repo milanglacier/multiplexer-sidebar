@@ -374,7 +374,7 @@ Each agent has its own icon. To detect more agent programs, list their
 names. These agents share the icon `◇`:
 
 ```sh
-export MULTIPLEXER_DASHBOARD_AGENTS=kimi,myagent
+export MULTIPLEXER_DASHBOARD_AGENTS=myagent,otherbot
 ```
 
 </details>

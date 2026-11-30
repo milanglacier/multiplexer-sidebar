@@ -82,8 +82,14 @@ class AgentDetectionTest(unittest.TestCase):
         self.assertEqual(md.detect_agent(["/usr/bin/codex", "--yolo"], NAMES), "codex")
         self.assertEqual(md.detect_agent(["cursor-agent"], NAMES), "cursor-agent")
         self.assertEqual(md.detect_agent(["agy"], NAMES), "agy")
+        self.assertEqual(md.detect_agent(["kiro-cli"], NAMES), "kiro-cli")
+        self.assertEqual(md.detect_agent(["grok", "-p", "hi"], NAMES), "grok")
+        # `agent` is shared by Cursor and Grok Build, so it is not built in.
+        self.assertIsNone(md.detect_agent(["agent"], NAMES))
         self.assertIsNone(md.detect_agent(["bash"], NAMES))
         self.assertIsNone(md.detect_agent([], NAMES))
+        for name in md.DEFAULT_AGENTS:
+            self.assertEqual(md.detect_agent([name], NAMES), name)
 
     def test_interpreter_arguments(self):
         node = ["node", "/usr/lib/node_modules/@google/gemini-cli/bin/gemini"]
@@ -116,11 +122,11 @@ class AgentDetectionTest(unittest.TestCase):
         self.assertFalse(agents & set(statuses))
 
     def test_extra_names_from_the_environment(self):
-        names = md.agent_names({"MULTIPLEXER_DASHBOARD_AGENTS": " kimi, ,myagent "})
-        self.assertEqual(md.detect_agent(["kimi"], names), "kimi")
-        self.assertEqual(md.detect_agent(["node", "/x/myagent"], names), "myagent")
+        names = md.agent_names({"MULTIPLEXER_DASHBOARD_AGENTS": " myagent, ,otherbot "})
+        self.assertEqual(md.detect_agent(["myagent"], names), "myagent")
+        self.assertEqual(md.detect_agent(["node", "/x/otherbot"], names), "otherbot")
         self.assertEqual(md.detect_agent(["claude"], names), "claude")
-        self.assertIsNone(md.detect_agent(["kimi"], NAMES))
+        self.assertIsNone(md.detect_agent(["myagent"], NAMES))
 
     def test_deepest_agent_below_a_pane(self):
         tree = md.ProcessTree(fixture("tmux/ps.txt"))
