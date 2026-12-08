@@ -82,6 +82,10 @@ class AgentDetectionTest(unittest.TestCase):
         self.assertEqual(md.detect_agent(["/usr/bin/codex", "--yolo"], NAMES), "codex")
         self.assertEqual(md.detect_agent(["cursor-agent"], NAMES), "cursor-agent")
         self.assertEqual(md.detect_agent(["agy"], NAMES), "agy")
+        self.assertEqual(
+            md.detect_agent(["/home/me/.local/share/agy/antigravity"], NAMES), "agy"
+        )
+        self.assertEqual(md.detect_agent(["antigravity", "--help"], NAMES), "agy")
         self.assertEqual(md.detect_agent(["kiro-cli"], NAMES), "kiro-cli")
         self.assertEqual(md.detect_agent(["grok", "-p", "hi"], NAMES), "grok")
         # `agent` is shared by Cursor and Grok Build, so it is not built in.
@@ -99,6 +103,7 @@ class AgentDetectionTest(unittest.TestCase):
         )
         self.assertEqual(md.detect_agent(["python3.12", "-m", "aider"], NAMES), "aider")
         self.assertEqual(md.detect_agent(["bun", "/x/bin/opencode"], NAMES), "opencode")
+        self.assertEqual(md.detect_agent(["node", "/x/antigravity"], NAMES), "agy")
         # Only the first argument that is not an option counts.
         self.assertIsNone(md.detect_agent(["node", "server.js", "claude"], NAMES))
         # A program that is not an interpreter is not looked into.
@@ -127,6 +132,9 @@ class AgentDetectionTest(unittest.TestCase):
         self.assertEqual(md.detect_agent(["node", "/x/otherbot"], names), "otherbot")
         self.assertEqual(md.detect_agent(["claude"], names), "claude")
         self.assertIsNone(md.detect_agent(["myagent"], NAMES))
+        # Adding an aliased process name still keeps the canonical name and icon.
+        extra_alias = md.agent_names({"MULTIPLEXER_DASHBOARD_AGENTS": "antigravity"})
+        self.assertEqual(md.detect_agent(["antigravity"], extra_alias), "agy")
 
     def test_deepest_agent_below_a_pane(self):
         tree = md.ProcessTree(fixture("tmux/ps.txt"))
@@ -243,7 +251,10 @@ class TmuxTest(unittest.TestCase):
         self.assertEqual(group.tabs[3].pane, "%4")
 
     def test_ps_runs_only_for_interpreter_panes(self):
-        panes = "$0\t@0\t0\tzsh\t1\t1\t0\t%0\tclaude\t100\t/home/me\n"
+        panes = (
+            "$0\t@0\t0\tzsh\t1\t1\t0\t%0\tclaude\t100\t/home/me\n"
+            "$0\t@0\t0\tzsh\t1\t0\t0\t%1\tantigravity\t101\t/home/me\n"
+        )
         runner = FakeRunner(
             {
                 ("tmux", "list-sessions"): "~\t$0\t1\t1\t0\t/home/me\n",
@@ -251,7 +262,7 @@ class TmuxTest(unittest.TestCase):
             }
         )
         group = md.Tmux(runner, {}).load(inside=False)
-        self.assertEqual([a.name for a in group.agents], ["claude"])
+        self.assertEqual([a.name for a in group.agents], ["claude", "agy"])
         self.assertNotIn(["ps", "-A", "-o", "pid=,ppid=,args="], runner.calls)
 
 
@@ -324,6 +335,15 @@ class ZellijTest(unittest.TestCase):
             own_pane="terminal_3",
         )
         self.assertEqual(s.pane, "terminal_0")
+
+    def test_pane_command_alias(self):
+        s = md.Session("zellij", "zdots2")
+        panes_json = (
+            '[{"id": 1, "tab_id": 0, "tab_position": 0, "tab_name": "Tab #1",'
+            ' "pane_command": "/home/me/.local/share/agy/antigravity"}]'
+        )
+        agents, _ = md.parse_zellij_panes(s, panes_json, None, NAMES)
+        self.assertEqual([(a.name, a.pane) for a in agents], [("agy", "terminal_1")])
 
     def test_tabs(self):
         s = md.Session("zellij", "zdots2")
@@ -485,6 +505,22 @@ class HerdrTest(unittest.TestCase):
                 ("codex", "repo-a", "build", "w1:p2", "working"),
                 ("gemini", "plain", "1", "w2:p1", "idle"),
             ],
+        )
+
+    def test_agent_alias(self):
+        agents_json = (
+            '{"result":{"agents":[{"agent":"antigravity","agent_status":"working",'
+            '"pane_id":"w1:p1","tab_id":"w1:t1","workspace_id":"w1"}]}}'
+        )
+        group = md.parse_herdr(
+            fixture("herdr/workspaces.json"),
+            fixture("herdr/tabs.json"),
+            fixture("herdr/panes.json"),
+            agents_json,
+            inside=True,
+        )
+        self.assertEqual(
+            [(a.name, a.status) for a in group.agents], [("agy", "working")]
         )
 
     def test_tabs(self):

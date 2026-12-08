@@ -82,6 +82,12 @@ cat >"$tmp/bin/gemini" <<EOF
 #!/usr/bin/env bash
 FAKE_NAME=gemini exec -a node bash $tmp/lib/node_modules/gemini/bin/gemini
 EOF
+mkdir -p "$tmp/lib/share/agy"
+cp "$tmp/lib/agent-loop" "$tmp/lib/share/agy/antigravity"
+cat >"$tmp/bin/agy" <<EOF
+#!/usr/bin/env bash
+FAKE_NAME=agy exec -a $tmp/lib/share/agy/antigravity bash $tmp/lib/share/agy/antigravity
+EOF
 chmod +x "$tmp/bin/"*
 
 failures=0
@@ -177,6 +183,7 @@ tm new-session -d -s alpha -c "$tmp/proj/repo" -x 120 -y 30
 tm new-window -d -t alpha: -n agent -c "$tmp/proj/repo" amp
 tm new-session -d -s beta -c "$tmp/proj/plain" -x 120 -y 30
 tm send-keys -t beta: gemini Enter
+tm new-window -d -t beta: -n agy -c "$tmp/proj/plain" agy
 tm new-session -d -s spare -c "$tmp/proj/plain"
 tm new-session -d -s victim -c "$tmp/proj/plain"
 amp_pane=$(tm display -p -t alpha:agent '#{pane_id}')
@@ -217,6 +224,7 @@ layout {
     }
     tab name="second" cwd="$tmp/proj/plain" {
         pane command="codex"
+        pane command="agy"
     }
 }
 EOF
@@ -295,6 +303,8 @@ fi
 if have herdr; then
     wait_for $w "× blocked" && echo "ok: herdr's agent status"
 fi
+check "wrapper running as antigravity is shown as agy" \
+    "$(screen $w | grep -c '⋂ agy')" "$(have zellij && echo 2 || echo 1)"
 check "the cursor starts on the first session" \
     "$(screen $w | grep -A1 -m1 '│ [a-z]* ─' | tail -1 | grep -c '▌')" 1
 

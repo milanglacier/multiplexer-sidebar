@@ -34,8 +34,8 @@ whole server. The dashboard lists the workspaces of the default herdr server
 as sessions, as multiplexer-new-session does.
 
 An agent is a pane whose foreground program is one of the names in
-AGENT_ICONS, or one of the comma-separated names in
-MULTIPLEXER_DASHBOARD_AGENTS.
+AGENT_ICONS, one of their aliases in AGENT_ALIASES, or one of the
+comma-separated names in MULTIPLEXER_DASHBOARD_AGENTS.
 When the foreground program is an interpreter (node, bun, deno or python),
 the name comes from the first argument that is not an option, such as
 ".../bin/gemini". Herdr reports its own agents and their status. Zellij
@@ -884,6 +884,9 @@ AGENT_ICONS = {
     "vibe": "∿",
 }
 DEFAULT_AGENTS = tuple(AGENT_ICONS)
+# Process names mapped to the canonical CLI name in AGENT_ICONS when a
+# wrapper replaces itself with a differently named binary.
+AGENT_ALIASES = {"antigravity": "agy"}
 # The widest agent name the agents list shows in full. A longer name ends
 # with "…".
 MAX_AGENT_NAME_WIDTH = 14
@@ -935,6 +938,14 @@ def is_interpreter(program: str) -> bool:
     return bool(INTERPRETER_RE.fullmatch(program))
 
 
+def match_agent(name: str, names: frozenset[str]) -> str | None:
+    """The canonical agent name for a program or script basename, or None."""
+    canonical = AGENT_ALIASES.get(name, name)
+    if canonical in names:
+        return canonical
+    return name if name in names else None
+
+
 def detect_agent(argv: Sequence[str], names: frozenset[str]) -> str | None:
     """The agent that a command line runs, or None. For an interpreter, the
     agent is the basename of the first argument that is not an option."""
@@ -942,14 +953,15 @@ def detect_agent(argv: Sequence[str], names: frozenset[str]) -> str | None:
         return None
     # A login shell's name starts with "-".
     program = os.path.basename(argv[0]).lstrip("-")
-    if program in names:
-        return program
+    matched = match_agent(program, names)
+    if matched:
+        return matched
     if is_interpreter(program):
         for arg in argv[1:]:
             if arg.startswith("-"):
                 continue
             base = SCRIPT_EXT_RE.sub("", os.path.basename(arg))
-            return base if base in names else None
+            return match_agent(base, names)
     return None
 
 
@@ -1120,7 +1132,7 @@ def tmux_snapshot(
         s = by_id.get(p.session_id)
         if not s:
             continue
-        name = p.command if p.command in names else None
+        name = detect_agent([p.command], names)
         if not name and procs and is_interpreter(p.command):
             name = procs.agent_under(p.pid, names)
         if name:
@@ -1714,6 +1726,7 @@ def parse_herdr(
         if not s or not a.get("agent"):
             continue
         tab = tab_by_id.get(a.get("tab_id")) or {}
+        raw_agent = str(a.get("agent"))
         agents.append(
             Agent(
                 "herdr",
@@ -1722,7 +1735,7 @@ def parse_herdr(
                 str(tab.get("label") or tab.get("number") or ""),
                 int(tab.get("number") or 0),
                 str(a.get("pane_id")),
-                str(a.get("agent")),
+                AGENT_ALIASES.get(raw_agent, raw_agent),
                 str(a.get("foreground_cwd") or a.get("cwd") or ""),
                 a.get("agent_status"),
                 tab_id=str(a.get("tab_id") or ""),
